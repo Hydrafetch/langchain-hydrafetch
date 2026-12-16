@@ -43,3 +43,26 @@ def test_job_search_leaves_out_filters_that_were_not_given() -> None:
     tool._client = fake
     tool.invoke({"query": "nurse"})
     assert fake.calls == [{"query": "nurse", "limit": 10}]
+
+
+def test_job_search_sends_requirement_filters_including_false_and_zero() -> None:
+    tool = HydrafetchJobSearchTool(api_key="test-key")
+    fake = FakeClient()
+    tool._client = fake
+    tool.invoke(
+        {
+            "query": "nurse",
+            "visa_sponsorship": False,
+            "max_experience_years": 0,
+            "max_education": "associate",
+        }
+    )
+    assert fake.calls == [
+        {
+            "query": "nurse",
+            "limit": 10,
+            "visaSponsorship": False,
+            "maxExperienceYears": 0,
+            "maxEducation": "associate",
+        }
+    ]

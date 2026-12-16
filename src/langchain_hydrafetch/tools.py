@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, Literal
 
 from langchain_core.callbacks import (
     AsyncCallbackManagerForToolRun,
@@ -162,6 +162,20 @@ class JobSearchInput(BaseModel):
         default=None, description="A city, region or country to match, for example 'Berlin'."
     )
     remote_only: bool = Field(default=False, description="Only jobs marked remote.")
+    visa_sponsorship: bool | None = Field(
+        default=None,
+        description=(
+            "True keeps only jobs whose posting says it sponsors a work visa, false only those "
+            "that say it does not. Leave empty for any."
+        ),
+    )
+    max_experience_years: int | None = Field(
+        default=None,
+        description="Only jobs asking for at most this many years of experience, from 0 to 30.",
+    )
+    max_education: (
+        Literal["none", "high_school", "associate", "bachelor", "master", "phd"] | None
+    ) = Field(default=None, description="Only jobs requiring at most this education level.")
     limit: int = Field(default=10, description="How many jobs to return, up to 100.")
 
 
@@ -171,8 +185,9 @@ class HydrafetchJobSearchTool(_HydrafetchTool):
     name: str = "hydrafetch_job_search"
     description: str = (
         "Search open jobs from company career sites by the words in the job title, newest first, "
-        "with an optional location and remote filter. Returns title, company, website, location, "
-        "pay when published, and a link to each job. Use this to find who is hiring for a role."
+        "with optional location, remote, visa sponsorship, experience and education filters. "
+        "Returns title, company, website, location, pay when published, what the posting "
+        "requires, and a link to each job. Use this to find who is hiring for a role."
     )
     args_schema: type[BaseModel] = JobSearchInput
 
@@ -181,10 +196,16 @@ class HydrafetchJobSearchTool(_HydrafetchTool):
         query: str,
         location: str | None = None,
         remote_only: bool = False,
+        visa_sponsorship: bool | None = None,
+        max_experience_years: int | None = None,
+        max_education: str | None = None,
         limit: int = 10,
         run_manager: CallbackManagerForToolRun | None = None,
     ) -> str:
-        jobs = self._sync().search_jobs(query, **_job_options(location, remote_only, limit))
+        options = _job_options(
+            location, remote_only, visa_sponsorship, max_experience_years, max_education, limit
+        )
+        jobs = self._sync().search_jobs(query, **options)
         return _dump({"jobs": jobs if isinstance(jobs, list) else []})
 
     async def _arun(
@@ -192,10 +213,16 @@ class HydrafetchJobSearchTool(_HydrafetchTool):
         query: str,
         location: str | None = None,
         remote_only: bool = False,
+        visa_sponsorship: bool | None = None,
+        max_experience_years: int | None = None,
+        max_education: str | None = None,
         limit: int = 10,
         run_manager: AsyncCallbackManagerForToolRun | None = None,
     ) -> str:
-        jobs = await self._async().search_jobs(query, **_job_options(location, remote_only, limit))
+        options = _job_options(
+            location, remote_only, visa_sponsorship, max_experience_years, max_education, limit
+        )
+        jobs = await self._async().search_jobs(query, **options)
         return _dump({"jobs": jobs if isinstance(jobs, list) else []})
 
 
@@ -246,12 +273,25 @@ def _news_articles(data: dict[str, Any]) -> dict[str, Any]:
     return {"articles": [{k: a.get(k) for k in keep} for a in articles if isinstance(a, dict)]}
 
 
-def _job_options(location: str | None, remote_only: bool, limit: int) -> dict[str, Any]:
+def _job_options(
+    location: str | None,
+    remote_only: bool,
+    visa_sponsorship: bool | None,
+    max_experience_years: int | None,
+    max_education: str | None,
+    limit: int,
+) -> dict[str, Any]:
     options: dict[str, Any] = {"limit": limit}
     if location:
         options["location"] = location
     if remote_only:
         options["remoteOnly"] = True
+    if visa_sponsorship is not None:
+        options["visaSponsorship"] = visa_sponsorship
+    if max_experience_years is not None:
+        options["maxExperienceYears"] = max_experience_years
+    if max_education:
+        options["maxEducation"] = max_education
     return options
 
 
