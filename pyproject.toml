@@ -20,7 +20,7 @@ dependencies = ["langchain-core>=1.0,<2", "hydrafetch>=0.6.0", "pydantic>=2"]
 
 [project.urls]
 Homepage = "https://hydrafetch.com"
-Documentation = "https://docs.hydrafetch.com"
+Documentation = "https://hydrafetch.com/docs"
 Source = "https://github.com/Hydrafetch/langchain-hydrafetch"
 Issues = "https://github.com/Hydrafetch/langchain-hydrafetch/issues"
 
