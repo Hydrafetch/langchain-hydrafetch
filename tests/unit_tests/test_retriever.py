@@ -11,8 +11,20 @@ SEARCH_PAYLOAD = {
         "query": "clean web data",
         "status": "ok",
         "results": [
-            {"title": "One", "url": "https://a.example", "snippet": "first", "rank": 1},
-            {"title": "Two", "url": "https://b.example", "snippet": "second", "rank": 2},
+            {
+                "title": "One",
+                "url": "https://a.example",
+                "snippet": "first",
+                "rank": 1,
+                "publishedAt": "2026-12-18T00:00:00.000Z",
+            },
+            {
+                "title": "Two",
+                "url": "https://b.example",
+                "snippet": "second",
+                "rank": 2,
+                "publishedAt": None,
+            },
             {"title": "Three", "url": "https://c.example", "snippet": "third", "rank": 3},
         ],
     }
@@ -46,7 +58,13 @@ def test_returns_snippets_as_documents(fake: FakeClient) -> None:
     docs = HydrafetchSearchRetriever(api_key="k").invoke("clean web data")
 
     assert [d.page_content for d in docs] == ["first", "second", "third"]
-    assert docs[0].metadata == {"source": "https://a.example", "title": "One", "rank": 1}
+    assert docs[0].metadata == {
+        "source": "https://a.example",
+        "title": "One",
+        "rank": 1,
+        "published_at": "2026-12-18T00:00:00.000Z",
+    }
+    assert "published_at" not in docs[1].metadata
 
 
 def test_k_constructor_param_limits_results(fake: FakeClient) -> None:

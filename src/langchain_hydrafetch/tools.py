@@ -72,8 +72,8 @@ class HydrafetchSearchTool(_HydrafetchTool):
 
     name: str = "hydrafetch_search"
     description: str = (
-        "Search the web and return a list of results with title, url and snippet. "
-        "Use this when you need to find pages rather than read a known URL."
+        "Search the web and return a list of results with title, url, publish date when "
+        "known and snippet. Use this when you need to find pages rather than read a known URL."
     )
     args_schema: type[BaseModel] = SearchInput
 
@@ -309,7 +309,11 @@ def _trim_results(data: dict[str, Any], limit: int) -> dict[str, Any]:
     return {
         "query": data.get("query"),
         "results": [
-            {k: item.get(k) for k in ("title", "url", "snippet") if item.get(k) is not None}
+            {
+                k: item.get(k)
+                for k in ("title", "url", "publishedAt", "snippet")
+                if item.get(k) is not None
+            }
             for item in results[:limit]
         ],
     }

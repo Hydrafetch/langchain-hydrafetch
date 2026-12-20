@@ -107,4 +107,6 @@ def _result_to_document(item: dict[str, Any]) -> Document:
         metadata["title"] = item["title"]
     if item.get("rank") is not None:
         metadata["rank"] = item["rank"]
+    if item.get("publishedAt"):
+        metadata["published_at"] = item["publishedAt"]
     return Document(page_content=str(item.get("snippet") or ""), metadata=metadata)
